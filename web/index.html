@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>World clock</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="earth"></canvas>
+<canvas id="lines"></canvas>
+<div id="hours" aria-hidden="true"></div>
+<div id="pinned"></div>
+<div id="tag" hidden><strong></strong><time></time><span></span></div>
+<p id="notice" hidden></p>
+<script src="cities.js"></script>
+<script src="data/day.js"></script>
+<script src="data/night.js"></script>
+<script src="data/relief.js"></script>
+<script src="data/clouds.js"></script>
+<script src="data/geo.js"></script>
+<script src="lib/proj.js"></script>
+<script src="lib/time.js"></script>
+<script src="lib/earth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

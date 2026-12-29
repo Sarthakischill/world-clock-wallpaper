@@ -1,0 +1,29 @@
+@font-face { font-family: "Anek Latin"; src: url("fonts/AnekLatin-Variable.ttf"); font-weight: 100 800; font-stretch: 75% 125%; font-display: block; }
+:root { --bone: #e9e2d6; --s: 1; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #030405; }
+body { font-family: "Anek Latin", system-ui, sans-serif; color: var(--bone); cursor: default; user-select: none; -webkit-user-select: none; -webkit-font-smoothing: antialiased; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+
+#hours { position: fixed; left: 0; right: 0; height: calc(16px * var(--s)); overflow: hidden; }
+#hours span { position: absolute; transform: translateX(-50%); font-size: calc(10.5px * var(--s)); font-weight: 350; font-stretch: 115%; letter-spacing: .08em; opacity: .42; font-variant-numeric: tabular-nums; }
+#hours span.main { opacity: .8; }
+
+#pinned div { position: fixed; display: grid; white-space: nowrap; text-shadow: 0 0 3px rgb(0 0 0 / .95), 0 0 9px rgb(0 0 0 / .85), 0 0 20px rgb(0 0 0 / .7); transition: opacity .2s; }
+#pinned div::before { content: ""; position: absolute; z-index: -1; inset: calc(-12px * var(--s)) calc(-20px * var(--s)); background: radial-gradient(closest-side, rgb(2 3 5 / .5), rgb(2 3 5 / .34) 60%, transparent); }
+#pinned .left { justify-items: end; }
+#pinned b { font-size: calc(12.5px * var(--s)); font-weight: 450; font-stretch: 114%; letter-spacing: .02em; line-height: 1.1; }
+#pinned time { font-size: calc(23px * var(--s)); font-weight: 300; font-stretch: 110%; line-height: 1.05; font-variant-numeric: tabular-nums; }
+#pinned.quiet div { opacity: .22; }
+#pinned .same { opacity: 0 !important; }
+
+#tag { position: fixed; display: grid; gap: calc(1px * var(--s)); white-space: nowrap; pointer-events: none; text-shadow: 0 0 14px rgb(0 0 0 / .9), 0 0 3px rgb(0 0 0 / .8); }
+#tag::before { content: ""; position: absolute; z-index: -1; inset: calc(-26px * var(--s)) calc(-40px * var(--s)) calc(-26px * var(--s)) calc(-9px * var(--s)); background: radial-gradient(closest-side, rgb(2 3 5 / .78), rgb(2 3 5 / .66) 60%, transparent); }
+#tag.right::before { left: calc(-40px * var(--s)); right: calc(-9px * var(--s)); }
+#tag strong { font-size: calc(17px * var(--s)); font-weight: 400; font-stretch: 118%; letter-spacing: .02em; line-height: 1.1; }
+#tag time { font-size: calc(40px * var(--s)); font-weight: 200; font-stretch: 112%; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+#tag time:empty { display: none; }
+#tag span { font-size: calc(12.5px * var(--s)); font-weight: 350; font-stretch: 108%; opacity: .72; }
+#tag.right { justify-items: end; }
+#notice { position: fixed; left: 50%; transform: translateX(-50%); font-size: 14px; }
