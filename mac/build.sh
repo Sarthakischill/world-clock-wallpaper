@@ -24,6 +24,20 @@ xcrun swiftc -swift-version 6 -O -whole-module-optimization \
   -target "$(uname -m)-apple-macos14.0" -module-name WorldClockWallpaper -Xlinker -no_adhoc_codesign \
   -o "$app/Contents/MacOS/WorldClockWallpaper" "$here"/*.swift
 
+# The lock screen part needs macOS 26, both to build and to run.
+if [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 26 ]; then
+  plugin="$app/Contents/Extensions/WorldClockLockScreen.appex"
+  mkdir -p "$plugin/Contents/MacOS" "$plugin/Contents/Resources"
+  cp "$here/lockscreen/Info.plist" "$plugin/Contents/Info.plist"
+  sips -Z 640 "$here/../docs/preview.jpg" --out "$plugin/Contents/Resources/thumbnail.jpg" >/dev/null
+  xcrun swiftc -swift-version 5 -O -whole-module-optimization -parse-as-library -application-extension \
+    -target "$(uname -m)-apple-macos26.0" -module-name WorldClockLockScreen -Xlinker -no_adhoc_codesign \
+    -Xlinker -e -Xlinker _NSExtensionMain \
+    -import-objc-header "$here/lockscreen/Bridge.h" \
+    -o "$plugin/Contents/MacOS/WorldClockLockScreen" "$here"/lockscreen/*.swift
+  codesign --force --sign - --timestamp=none --entitlements "$here/lockscreen/Sandbox.entitlements" "$plugin"
+fi
+
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 echo "$app"

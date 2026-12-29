@@ -60,6 +60,16 @@ Each line is one city:
 
 Your list is kept in `~/Library/Application Support/World Clock Wallpaper/cities.js`. Updating the app does not change it.
 
+## Lock screen (optional, macOS 26 or later)
+
+Click the globe icon and choose **Show on lock screen**. The map becomes your Mac's wallpaper, so it shows on the lock screen too, and updates every minute while the locked screen is lit.
+
+Choose it again to go back: your earlier wallpaper returns. Quitting the app does the same, because the times would stop being right without it.
+
+- When you open the lid, the last picture can show for a moment before the current one replaces it.
+- After a restart, the first login screen comes up before any app can run, so the map is not live there.
+- This part uses a private macOS interface, so a macOS update could break it. If it does, turn it off; the desktop map does not depend on it.
+
 ## Hide desktop icons (optional)
 
 This hides the icons on every screen. The files stay in your Desktop folder.
@@ -87,6 +97,7 @@ To switch back to your normal wallpaper without removing anything, use **Show my
 
 - `web/` is the wallpaper itself, a plain web page with no build step. `lib/earth.js` draws the Earth in WebGL, `lib/time.js` works out the sun's position and local times, and `app.js` handles labels and hovering.
 - `mac/` is a small Swift app that shows that page behind the desktop icons on each display.
+- `mac/lockscreen/` is a small wallpaper extension. macOS does not let apps draw on the lock screen, so the app saves a picture of the map and the extension shows it.
 - `tests/` covers the sun and time calculations. Run them with `node --test tests/`.
 
 To render a picture without installing anything:
@@ -103,4 +114,5 @@ The clouds are a fixed satellite picture that drifts slowly. They are not live w
 - Daytime Earth: NASA Blue Marble Next Generation. City lights: NASA Black Marble 2016.
 - Borders and city positions: [Natural Earth](https://www.naturalearthdata.com), using its India point-of-view borders.
 - Clouds and elevation: images from [three-globe](https://github.com/vasturiano/three-globe) (MIT, © Vasco Asturiano).
+- The lock screen extension builds on how [Phosphene](https://github.com/kageroumado/phosphene) and [LiveWall](https://github.com/olchu/livewall) talk to macOS (both MIT, see `THIRD_PARTY_NOTICES.md`).
 - Typeface: [Anek Latin](https://github.com/EkType/Anek) (SIL Open Font License, included in `web/fonts`).

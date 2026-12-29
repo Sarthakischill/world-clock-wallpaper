@@ -8,6 +8,7 @@ let usage = """
       --register-login          open at login
       --unregister-login        stop opening at login
       --login-status            print the login setting
+      --lock-screen on|off|status  show the map on the lock screen, or put the earlier wallpaper back
 
       --snapshot <png>          render the page to a PNG and exit
         --size WxH              CSS pixels, default 1512x982
@@ -65,6 +66,16 @@ while !arguments.isEmpty {
         exit(0)
     case "--login-status":
         print("Open at login: \(LoginItem.description)")
+        exit(0)
+    case "--lock-screen":
+        do {
+            switch value(for: flag) {
+            case "on": try LockScreen.turnOn()
+            case "off": try LockScreen.turnOff()
+            default: break
+            }
+        } catch { fail("Could not change the lock screen: \(error.localizedDescription)") }
+        print("Lock screen: \(LockScreen.isOn ? "on" : "off")")
         exit(0)
     case "--help", "-h":
         print(usage)

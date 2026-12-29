@@ -27,6 +27,8 @@ enum LoginItem {
     struct Actions {
         var edit, reveal, reload, toggleHidden: () -> Void
         var isHidden: () -> Bool
+        var toggleLockScreen: () throws -> Void
+        var quit: () -> Void
     }
 
     var citiesError: String?
@@ -36,6 +38,7 @@ enum LoginItem {
     private let menu = NSMenu()
     private let errorItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private var hiddenItem = NSMenuItem()
+    private var lockItem = NSMenuItem()
     private var loginItem = NSMenuItem()
 
     init(actions: Actions) {
@@ -55,6 +58,8 @@ enum LoginItem {
         menu.addItem(.separator())
         add("Reload", #selector(reload))
         hiddenItem = add("Show my normal wallpaper", #selector(toggleHidden))
+        lockItem = add("Show on lock screen", #selector(toggleLockScreen))
+        lockItem.isHidden = !LockScreen.isAvailable
         loginItem = add("Open at login", #selector(toggleLogin))
         menu.addItem(.separator())
         add("Quit World Clock Wallpaper", #selector(quit))
@@ -72,6 +77,9 @@ enum LoginItem {
         errorItem.isHidden = citiesError == nil
         errorItem.title = "cities.js has a mistake: \(citiesError ?? "")"
         hiddenItem.state = actions.isHidden() ? .on : .off
+        lockItem.state = LockScreen.isOn ? .on : .off
+        // Greyed out while the normal wallpaper shows, since both use the same system setting.
+        lockItem.action = actions.isHidden() ? nil : #selector(toggleLockScreen)
         switch LoginItem.status {
         case .enabled:
             loginItem.state = .on
@@ -89,7 +97,11 @@ enum LoginItem {
     @objc private func reveal() { actions.reveal() }
     @objc private func reload() { actions.reload() }
     @objc private func toggleHidden() { actions.toggleHidden() }
-    @objc private func quit() { NSApp.terminate(nil) }
+    @objc private func quit() { actions.quit() }
+
+    @objc private func toggleLockScreen() {
+        do { try actions.toggleLockScreen() } catch { show(error, title: "Could not change the lock screen") }
+    }
 
     @objc private func toggleLogin() {
         do {
@@ -101,11 +113,15 @@ enum LoginItem {
                 if LoginItem.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
             }
         } catch {
-            let alert = NSAlert()
-            alert.messageText = "Could not change the login setting"
-            alert.informativeText = error.localizedDescription
-            NSApp.activate()
-            alert.runModal()
+            show(error, title: "Could not change the login setting")
         }
+    }
+
+    private func show(_ error: any Error, title: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = error.localizedDescription
+        NSApp.activate()
+        alert.runModal()
     }
 }

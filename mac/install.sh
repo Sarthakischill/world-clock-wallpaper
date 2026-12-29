@@ -15,6 +15,10 @@ rm -rf "$target.new"
 ditto "$built" "$target.new"
 rm -rf "$target"
 mv "$target.new" "$target"
+# If the map is on the lock screen, have macOS load the new version of that part.
+if "$target/Contents/MacOS/WorldClockWallpaper" --lock-screen status | grep -q ' on$'; then
+  "$target/Contents/MacOS/WorldClockWallpaper" --lock-screen on || true
+fi
 open "$target"
 echo "Installed $target"
 echo "City list: $HOME/Library/Application Support/$name/cities.js"

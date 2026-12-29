@@ -10,7 +10,10 @@ config="$HOME/Library/Application Support/$name"
 if [ -d "$target" ]; then
   "$target/Contents/MacOS/WorldClockWallpaper" --unregister-login \
     || echo "warning: could not remove the login item; check System Settings > General > Login Items" >&2
-  rm -rf "$target"
+  "$target/Contents/MacOS/WorldClockWallpaper" --lock-screen off \
+    || echo "warning: could not put your earlier wallpaper back; pick one in System Settings > Wallpaper" >&2
+  pluginkit -r "$target/Contents/Extensions/WorldClockLockScreen.appex" 2>/dev/null || true
+  rm -rf "$target" "$config/Lock Screen"
   echo "Removed $target"
 else
   echo "$target is not installed"

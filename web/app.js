@@ -173,6 +173,12 @@
     pause() { stopped = true; clearTimeout(timer); pointer(null); },
     resume() { stopped = false; refresh(); },
     pointer, refresh,
+    // One up-to-date frame with nothing highlighted, for the lock screen.
+    still() {
+      const was = stopped;
+      stopped = false; pointer(null); tick();
+      if (was) { stopped = true; clearTimeout(timer); }
+    },
   };
   let r; addEventListener("resize", () => { clearTimeout(r); r = setTimeout(refresh, 80); });
   addEventListener("mousemove", (e) => pointer(e.clientX, e.clientY));

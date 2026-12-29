@@ -91,6 +91,7 @@ final class DesktopWindow: NSWindow {
     private var locked = false
     private var sessionInactive = false
     private var activity: (any NSObjectProtocol)?
+    private var lockPictures: Task<Void, Never>?
 
     private var pointerMonitor: Any?
     private var lastPoint = Date.distantPast
@@ -118,13 +119,22 @@ final class DesktopWindow: NSWindow {
             toggleHidden: { [weak self] in
                 guard let self else { return }
                 hidden.toggle()
+                // Step aside on the lock screen too, and come back with the desktop.
+                if hidden { LockScreen.pause() } else { LockScreen.resume() }
                 fitScreens()
             },
-            isHidden: { [weak self] in self?.hidden ?? false }))
+            isHidden: { [weak self] in self?.hidden ?? false },
+            toggleLockScreen: { [weak self] in try self?.toggleLockScreen() },
+            quit: {
+                LockScreen.pause()
+                NSApp.terminate(nil)
+            }))
 
         observe()
         fitScreens()
         followPointer()
+        if !hidden { LockScreen.resume() }
+        savePictures(after: 3)
 
         // The file may be a link into a dotfiles folder, so watch where it really lives too.
         let real = CitiesFile.url.resolvingSymlinksInPath().deletingLastPathComponent()
@@ -172,6 +182,35 @@ final class DesktopWindow: NSWindow {
     private func reloadAll() {
         citiesSource = CitiesFile.read()
         wallpapers.values.forEach { $0.page.load() }
+    }
+
+    // MARK: Lock screen
+
+    private func toggleLockScreen() throws {
+        if LockScreen.isOn { return try LockScreen.turnOff() }
+        savePictures(always: true)
+        try LockScreen.turnOn()
+    }
+
+    /// Saves a picture per display now, and then every minute for as long as the locked screen is lit.
+    private func savePictures(after delay: Double = 0, always: Bool = false) {
+        guard always || LockScreen.isOn else { return }
+        lockPictures?.cancel()
+        lockPictures = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            while !Task.isCancelled, let self {
+                let start = Date()
+                for (id, wallpaper) in wallpapers {
+                    guard let image = await wallpaper.page.still() else { log("lock screen: no picture of display \(id)"); continue }
+                    do { try await LockScreen.save(image, display: id) } catch { complain("lock screen: \(error.localizedDescription)") }
+                }
+                guard !Task.isCancelled else { return }
+                LockScreen.announce(displays: Set(wallpapers.keys))
+                log("lock screen: saved \(wallpapers.count) in \(Date().timeIntervalSince(start))s, locked \(locked)")
+                guard locked, !displaysAsleep, !systemAsleep else { return }
+                try? await Task.sleep(for: .seconds(60.1 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 60)))
+            }
+        }
     }
 
     // MARK: cities.js
@@ -289,7 +328,9 @@ final class DesktopWindow: NSWindow {
         screenChange?.cancel()
         screenChange = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
-            if !Task.isCancelled { self?.fitScreens() }
+            guard !Task.isCancelled, let self else { return }
+            fitScreens()
+            savePictures(after: 3)
         }
     }
     @objc private func occlusionChanged() { fitScreens() }
@@ -309,12 +350,12 @@ final class DesktopWindow: NSWindow {
         reloadAll()
     }
     @objc private func willSleep() { systemAsleep = true; updatePower() }
-    @objc private func didWake() { systemAsleep = false; reconcile() }
+    @objc private func didWake() { systemAsleep = false; reconcile(); savePictures() }
     @objc private func displaysSlept() { displaysAsleep = true; updatePower() }
-    @objc private func displaysWoke() { displaysAsleep = false; reconcile() }
+    @objc private func displaysWoke() { displaysAsleep = false; reconcile(); savePictures() }
     @objc private func sessionLeft() { sessionInactive = true; updatePower() }
     @objc private func sessionReturned() { sessionInactive = false; reconcile() }
-    @objc private func screenLocked() { locked = true; updatePower() }
+    @objc private func screenLocked() { locked = true; updatePower(); savePictures() }
     @objc private func screenUnlocked() { locked = false; updatePower() }
 
     /// Re-reads the real state, so one missed notification cannot leave the wallpaper stuck.
@@ -339,6 +380,8 @@ final class DesktopWindow: NSWindow {
             anyoneWatching = anyoneWatching || visible
             wallpaper.setPaused(!visible)
         }
+        // The lock screen needs a new picture every minute.
+        if locked, !displaysAsleep, !systemAsleep, !wallpapers.isEmpty, LockScreen.isOn { anyoneWatching = true }
         // Holding an activity keeps App Nap from slowing the page's timers while it can be seen.
         if anyoneWatching, activity == nil {
             activity = ProcessInfo.processInfo.beginActivity(

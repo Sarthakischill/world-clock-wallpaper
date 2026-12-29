@@ -17,6 +17,7 @@ import WebKit
     private(set) var host: HostInfo
     private(set) var paused = false
     private var loaded = false
+    var isLoaded: Bool { loaded }
     private var pointer: CGPoint?
     private var pointing = false
     private var hostAtLoad: HostInfo?
